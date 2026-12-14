@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Telephony hardware is optional so tablets/ChromeOS can install and show unsupported-device guidance -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
     <!-- Minimal, policy-compliant permissions for a public-release Android default dialer.
          Zero SMS, Location, Camera, Microphone, Storage, Internet, Overlay, or Accessibility permissions. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
@@ -10,6 +15,9 @@
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Targeted system intent visibility (no QUERY_ALL_PACKAGES) -->
     <queries>
@@ -74,6 +82,7 @@
         <!-- Dedicated Lock-Screen & Active Call Activity bound to live Android Telecom calls -->
         <activity
             android:name=".ui.call.CallActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
@@ -86,6 +95,7 @@
         <service
             android:name=".telecom.PhonixInCallService"
             android:exported="true"
+            android:foregroundServiceType="phoneCall"
             android:permission="android.permission.BIND_INCALL_SERVICE">
             <meta-data
                 android:name="android.telecom.IN_CALL_SERVICE_UI"

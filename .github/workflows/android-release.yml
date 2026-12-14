@@ -19,16 +19,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v5
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Verify required signing secrets exist
         env:
@@ -51,8 +57,8 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x ./gradlew
 
-      - name: Run unit tests before release build
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Run unit tests and Android Lint before release build
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug --stacktrace
 
       - name: Build Signed Release AAB and APK
         env:
@@ -79,4 +85,12 @@ jobs:
           name: phonix-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload R8 ProGuard Mapping (for Play Console crash symbols)
+        uses: actions/upload-artifact@v4
+        with:
+          name: phonix-r8-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
           retention-days: 30

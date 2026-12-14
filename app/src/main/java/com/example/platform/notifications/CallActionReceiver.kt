@@ -8,9 +8,22 @@ import com.example.telecom.CallController
 class CallActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
+        val waitingId = CallController.snapshot.value.waitingCall?.id
         when (intent?.action) {
-            ACTION_ANSWER -> CallController.answerCall()
-            ACTION_DECLINE -> CallController.rejectCall()
+            ACTION_ANSWER -> {
+                if (waitingId != null) {
+                    CallController.answerWaitingAndHoldCurrent()
+                } else {
+                    CallController.answerCall()
+                }
+            }
+            ACTION_DECLINE -> {
+                if (waitingId != null) {
+                    CallController.rejectCall(waitingId)
+                } else {
+                    CallController.rejectCall()
+                }
+            }
             ACTION_END -> CallController.disconnectCall()
             ACTION_TOGGLE_MUTE -> CallController.toggleMute()
             ACTION_TOGGLE_SPEAKER -> CallController.toggleSpeaker()

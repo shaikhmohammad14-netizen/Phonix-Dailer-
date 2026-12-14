@@ -14,6 +14,7 @@ object PhonixRoutes {
     const val ROUTE_SETTINGS = "settings"
     const val ROUTE_SIM_SELECTION = "sim_selection"
     const val ROUTE_THEME_SELECTION = "theme_selection"
+    const val ROUTE_CALL_SCREEN_PREVIEW = "call_screen_preview"
 
     fun contactDetailsRoute(contactId: Long): String = "$ROUTE_CONTACT_DETAILS/$contactId"
 
@@ -37,5 +38,6 @@ object PhonixRoutes {
         ROUTE_SETTINGS,
         ROUTE_SIM_SELECTION,
         ROUTE_THEME_SELECTION,
+        ROUTE_CALL_SCREEN_PREVIEW,
     )
 }

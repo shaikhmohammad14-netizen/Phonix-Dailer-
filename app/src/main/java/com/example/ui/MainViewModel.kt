@@ -102,7 +102,9 @@ class MainViewModel(
 
     fun refreshContacts() {
         viewModelScope.launch {
-            _uiState.update { it.copy(contactsState = ContactsLoadState.Loading) }
+            if (_uiState.value.contactsState !is ContactsLoadState.Loaded) {
+                _uiState.update { it.copy(contactsState = ContactsLoadState.Loading) }
+            }
             val result = contactsRepository.loadContacts()
             _uiState.update { it.copy(contactsState = result) }
         }
@@ -110,7 +112,9 @@ class MainViewModel(
 
     fun refreshCallHistory() {
         viewModelScope.launch {
-            _uiState.update { it.copy(callHistoryState = CallHistoryLoadState.Loading) }
+            if (_uiState.value.callHistoryState !is CallHistoryLoadState.Loaded) {
+                _uiState.update { it.copy(callHistoryState = CallHistoryLoadState.Loading) }
+            }
             val result = callHistoryRepository.loadCallHistory()
             _uiState.update { it.copy(callHistoryState = result) }
         }
@@ -259,17 +263,38 @@ class MainViewModel(
         _uiState.update { it.copy(pendingExternalDialTabSwitch = false) }
     }
 
+    private var pendingCallNumber: String? = null
+    private var pendingCallAccountId: String? = null
+
     fun placeCall(number: String = _uiState.value.dialedNumber, accountIdOverride: String? = null) {
         val accountId = accountIdOverride ?: userPreferences.value.preferredSimAccountId
         val result = telecomRepository.placeCall(number, accountId)
-        if (result !is CallPlacementResult.Placed) {
+        if (result is CallPlacementResult.MissingCallPermission) {
+            pendingCallNumber = number
+            pendingCallAccountId = accountId
+            _uiState.update { it.copy(callPlacementNotice = result) }
+        } else if (result !is CallPlacementResult.Placed) {
+            pendingCallNumber = null
+            pendingCallAccountId = null
             _uiState.update { it.copy(callPlacementNotice = result) }
         } else {
+            pendingCallNumber = null
+            pendingCallAccountId = null
             _uiState.update { it.copy(callPlacementNotice = null) }
         }
     }
 
+    fun retryPendingCallAfterPermissionGranted() {
+        val pending = pendingCallNumber ?: return
+        val accountId = pendingCallAccountId
+        pendingCallNumber = null
+        pendingCallAccountId = null
+        placeCall(number = pending, accountIdOverride = accountId)
+    }
+
     fun dismissCallPlacementNotice() {
+        pendingCallNumber = null
+        pendingCallAccountId = null
         _uiState.update { it.copy(callPlacementNotice = null) }
     }
 

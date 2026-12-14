@@ -31,7 +31,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleDialIntent(intent)
+        val isDialIntent = handleDialIntent(intent)
+        if (!isDialIntent && com.example.telecom.CallController.hasLiveCall()) {
+            startActivity(com.example.ui.call.CallActivity.createIntent(this))
+        }
 
         setContent {
             val preferences by viewModel.userPreferences.collectAsStateWithLifecycle()
@@ -54,7 +57,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleDialIntent(intent)
+        val isDialIntent = handleDialIntent(intent)
+        if (!isDialIntent && com.example.telecom.CallController.hasLiveCall()) {
+            startActivity(com.example.ui.call.CallActivity.createIntent(this))
+        }
     }
 
     override fun onResume() {
@@ -62,8 +68,8 @@ class MainActivity : ComponentActivity() {
         viewModel.refreshSystemAndData()
     }
 
-    private fun handleDialIntent(intent: Intent?) {
-        if (intent == null) return
+    private fun handleDialIntent(intent: Intent?): Boolean {
+        if (intent == null) return false
         val action = intent.action
         if (action == Intent.ACTION_DIAL || action == Intent.ACTION_VIEW) {
             val data = intent.data
@@ -72,6 +78,8 @@ class MainActivity : ComponentActivity() {
             } else if (action == Intent.ACTION_DIAL) {
                 viewModel.onExternalDialIntent(null)
             }
+            return true
         }
+        return false
     }
 }

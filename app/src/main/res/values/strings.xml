@@ -240,4 +240,99 @@
     <string name="call_style_portrait_desc">Large portrait emblem with bottom glass action dock.</string>
     <string name="call_style_minimal_name">Minimal Pill HUD</string>
     <string name="call_style_minimal_desc">Streamlined high-contrast typography with compact controls.</string>
+
+    <!-- Milestone 8: Stitch Call Screens (All 7 States) -->
+    <string name="call_badge_incoming_default">INCOMING · HD</string>
+    <string name="call_badge_incoming_sim">INCOMING · %1$s HD</string>
+    <string name="call_badge_outgoing_default">DIALING · HD</string>
+    <string name="call_badge_outgoing_sim">%1$s · HD</string>
+    <string name="call_badge_active_default">HD VOICE · 5G</string>
+    <string name="call_badge_active_sim">%1$s · HD VOICE</string>
+    <string name="call_badge_waiting">CALL WAITING</string>
+    <string name="call_badge_waiting_sim">CALL WAITING · %1$s</string>
+    <string name="call_badge_multiple">2 CALLS · DUAL LINE</string>
+    <string name="call_badge_conference">CONFERENCE · %1$d PARTICIPANTS</string>
+    <string name="call_badge_ended">CALL ENDED</string>
+
+    <string name="call_verified_mobile">Verified Caller · Mobile</string>
+    <string name="call_incoming_subtitle">Incoming Call</string>
+    <string name="call_action_message">Message</string>
+    <string name="call_action_remind">Remind</string>
+    <string name="call_action_connect_now">Connect now</string>
+    <string name="call_quick_reply_title">Decline with quick message</string>
+    <string name="call_quick_reply_1">Can\'t talk right now. Call you back soon.</string>
+    <string name="call_quick_reply_2">I\'m in a meeting. Text me if it\'s urgent.</string>
+    <string name="call_quick_reply_3">On my way — I\'ll reach out shortly.</string>
+    <string name="call_remind_feedback">Reminder noted for this caller.</string>
+    <string name="call_on_hold_badge">Call on Hold</string>
+    <string name="call_active_line_badge">ACTIVE</string>
+    <string name="call_held_line_badge">ON HOLD</string>
+
+    <!-- Call Waiting -->
+    <string name="call_waiting_title">Call Waiting</string>
+    <string name="call_waiting_incoming_label">Incoming call waiting</string>
+    <string name="call_waiting_current_line">Current call · %1$s</string>
+    <string name="call_waiting_hold_answer">Hold &amp; Answer</string>
+    <string name="call_waiting_end_answer">End &amp; Answer</string>
+
+    <!-- Multiple Call -->
+    <string name="multiple_call_title">Multiple Calls</string>
+    <string name="multiple_call_swap">Swap Calls</string>
+    <string name="multiple_call_merge">Merge</string>
+    <string name="multiple_call_tap_to_resume">Resume</string>
+
+    <!-- Conference Call -->
+    <string name="conference_call_title">Conference Call</string>
+    <string name="conference_participants_count">%1$d active participants</string>
+    <string name="conference_participants_header">Participants</string>
+    <string name="conference_action_separate">Separate</string>
+    <string name="conference_action_remove">Remove</string>
+    <string name="conference_end_all">End Conference</string>
+
+    <!-- Call Ended -->
+    <string name="call_ended_title">Call Ended</string>
+    <string name="call_ended_duration_label">Duration</string>
+    <string name="call_ended_line_label">Line</string>
+    <string name="call_ended_reason_label">Status</string>
+    <string name="call_ended_reason_default">Call ended</string>
+    <string name="call_ended_action_callback">Call Back</string>
+    <string name="call_ended_action_contact">Contact</string>
+    <string name="call_ended_action_done">Done</string>
+
+    <!-- Settings: PHONIX UI Studio & Call Screen Preview -->
+    <string name="settings_section_ui_studio">PHONIX UI Studio</string>
+    <string name="settings_call_preview_title">Call Screen Preview</string>
+    <string name="settings_call_preview_subtitle">Inspect all 7 Stitch call interfaces in safe DEMO mode</string>
+
+    <string name="preview_demo_banner">DEMO PREVIEW · NOT A REAL CALL</string>
+    <string name="preview_exit">Exit</string>
+    <string name="preview_controls_show">Studio Bar</string>
+    <string name="preview_controls_hide">Hide Bar</string>
+    <string name="preview_prev_screen">Previous preview screen</string>
+    <string name="preview_next_screen">Next preview screen</string>
+    <string name="preview_style_cycle_cd">Cycle call screen style</string>
+    <string name="preview_screen_incoming">Incoming</string>
+    <string name="preview_screen_outgoing">Outgoing</string>
+    <string name="preview_screen_active">Active</string>
+    <string name="preview_screen_waiting">Call Waiting</string>
+    <string name="preview_screen_multiple">Multi-Call</string>
+    <string name="preview_screen_conference">Conference</string>
+    <string name="preview_screen_ended">Call Ended</string>
+    <string name="preview_simulated_action_notice">DEMO mode: %1$s (no real call placed)</string>
+    <string name="preview_action_dtmf_tone">Simulated DTMF tone %1$s</string>
+    <string name="preview_action_add_call">Opened simulated second line</string>
+    <string name="preview_action_message_sent">Simulated quick reply sent</string>
+    <string name="preview_action_contact_opened">Simulated contact card action</string>
+
+    <!-- Live In-App Real Call Bar & Default Dialer Real-Call Banner -->
+    <string name="live_call_bar_open_screen">Tap to open call screen</string>
+    <string name="live_call_bar_multiple_count">%1$d live calls</string>
+    <string name="live_call_bar_cd_mute">Toggle microphone mute</string>
+    <string name="live_call_bar_cd_speaker">Toggle speakerphone</string>
+    <string name="live_call_bar_cd_end">End active call</string>
+    <string name="live_call_bar_cd_answer">Answer incoming call</string>
+    <string name="live_call_bar_cd_decline">Decline incoming call</string>
+    <string name="default_dialer_banner_title">Set PHONIX as Default Phone App</string>
+    <string name="default_dialer_banner_body">Android routes real incoming and active calls into PHONIX\'s Call UI when set as your Default Phone App.</string>
+    <string name="default_dialer_banner_action">Set Default</string>
 </resources>

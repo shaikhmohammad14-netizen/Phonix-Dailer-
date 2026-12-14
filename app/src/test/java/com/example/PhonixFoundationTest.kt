@@ -33,9 +33,10 @@ class PhonixFoundationTest {
     }
 
     @Test
-    fun routes_containsAllTwelveUniqueScreens() {
-        assertEquals(12, PhonixRoutes.allRoutes.size)
-        assertEquals(12, PhonixRoutes.allRoutes.toSet().size)
+    fun routes_containsAllThirteenUniqueScreens() {
+        assertEquals(13, PhonixRoutes.allRoutes.size)
+        assertEquals(13, PhonixRoutes.allRoutes.toSet().size)
+        assertTrue(PhonixRoutes.ROUTE_CALL_SCREEN_PREVIEW in PhonixRoutes.allRoutes)
         assertEquals(4, PhonixRoutes.primaryTabRoutes.size)
         assertEquals("contact_details/42", PhonixRoutes.contactDetailsRoute(42L))
     }

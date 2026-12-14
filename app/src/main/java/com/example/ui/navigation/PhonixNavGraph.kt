@@ -18,14 +18,19 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PhoneInTalk
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,10 +49,12 @@ import androidx.navigation.navArgument
 import com.example.PhonixApplication
 import com.example.R
 import com.example.data.contacts.ContactsLoadState
+import com.example.domain.model.CallPresentationStyle
 import com.example.domain.model.ContactSummary
 import com.example.domain.model.UserPreferences
 import com.example.platform.intents.SystemIntents
 import com.example.telecom.CallController
+import com.example.telecom.CallPlacementResult
 import com.example.telecom.CallStatus
 import com.example.telecom.CallingAccountsState
 import com.example.telecom.TelecomCallSnapshot
@@ -55,6 +62,9 @@ import com.example.ui.DialerUiState
 import com.example.ui.MainViewModel
 import com.example.ui.activecall.ActiveCallScreen
 import com.example.ui.call.CallActivity
+import com.example.ui.call.DefaultDialerRealCallBanner
+import com.example.ui.call.LiveActiveCallBar
+import com.example.ui.callpreview.CallScreenPreviewStudio
 import com.example.ui.components.PhonixAmbientBackdrop
 import com.example.ui.components.PhonixFloatingBottomBar
 import com.example.ui.components.PhonixNavigationRail
@@ -100,6 +110,17 @@ fun PhonixNavGraph(
     ) {
         viewModel.refreshSystemAndData()
     }
+
+    val callPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.refreshSystemAndData()
+        if (granted) {
+            viewModel.retryPendingCallAfterPermissionGranted()
+        }
+    }
+
+    var dismissedDefaultDialerBanner by rememberSaveable { mutableStateOf(false) }
 
     val requestDefaultDialer: () -> Unit = {
         val intent = app.defaultDialerManager.createRequestDefaultDialerIntent()
@@ -148,7 +169,12 @@ fun PhonixNavGraph(
             ?: if (accountsState.accounts.size == 1) accountsState.accounts.first().label else null
     }
 
-    val liveCall = telecomSnapshot.primaryCall?.takeIf { it.status != CallStatus.DISCONNECTED }
+    val hasLiveCall = telecomSnapshot.allCalls.any { it.status != CallStatus.DISCONNECTED }
+    val showDefaultDialerBanner = !hasLiveCall &&
+        showPrimaryNav &&
+        !dismissedDefaultDialerBanner &&
+        uiState.defaultDialerStatus.isRoleSupported &&
+        !uiState.defaultDialerStatus.isDefaultDialer
 
     PhonixAmbientBackdrop(modifier = modifier) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -160,41 +186,38 @@ fun PhonixNavGraph(
             }
 
             Column(modifier = Modifier.fillMaxSize()) {
-                // Live Telecom return-to-call banner when a call is active in the background
-                if (liveCall != null) {
-                    val callerText = liveCall.callerDisplayName?.takeIf { it.isNotBlank() }
-                        ?: liveCall.number.takeIf { it.isNotBlank() }
-                        ?: stringResource(id = R.string.call_unknown_caller)
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .sizeIn(minHeight = PhonixDimens.TouchTargetMin)
-                            .clickable(role = Role.Button) {
-                                context.startActivity(CallActivity.createIntent(context))
+                // Interactive Real Telecom Active Call Bar (shown ONLY during genuine live calls)
+                if (hasLiveCall) {
+                    LiveActiveCallBar(
+                        snapshot = telecomSnapshot,
+                        onOpenCallScreen = {
+                            context.startActivity(CallActivity.createIntent(context))
+                        },
+                        onAnswer = {
+                            val waitingId = telecomSnapshot.waitingCall?.id
+                            if (waitingId != null) {
+                                CallController.answerWaitingAndHoldCurrent()
+                            } else {
+                                CallController.answerCall()
                             }
-                            .testTag("return_to_call_banner"),
-                        color = PhonixThemeTokens.colors.success,
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PhoneInTalk,
-                                contentDescription = null,
-                                tint = Color.White,
-                            )
-                            Text(
-                                text = "  " + stringResource(id = R.string.action_return_to_call, callerText),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White,
-                            )
-                        }
-                    }
+                        },
+                        onDecline = {
+                            val waitingId = telecomSnapshot.waitingCall?.id
+                            if (waitingId != null) {
+                                CallController.rejectCall(waitingId)
+                            } else {
+                                CallController.rejectCall()
+                            }
+                        },
+                        onToggleMute = { CallController.toggleMute() },
+                        onToggleSpeaker = { CallController.toggleSpeaker() },
+                        onEndCall = { CallController.disconnectCall() },
+                    )
+                } else if (showDefaultDialerBanner) {
+                    DefaultDialerRealCallBanner(
+                        onRequestDefaultDialer = requestDefaultDialer,
+                        onDismiss = { dismissedDefaultDialerBanner = true },
+                    )
                 }
 
                 Row(modifier = Modifier.weight(1f).fillMaxSize()) {
@@ -280,7 +303,7 @@ fun PhonixNavGraph(
                                         contactsState = uiState.contactsState,
                                         availableAccounts = accountsState.accounts,
                                         preferredSimAccountId = preferences.preferredSimAccountId,
-                                        callPlacementNotice = uiState.callPlacementNotice,
+                                        callPlacementNotice = null,
                                         onKeyPressed = viewModel::onDialKeyPressed,
                                         onBackspace = viewModel::onDialBackspace,
                                         onClearAll = viewModel::onDialClear,
@@ -296,7 +319,7 @@ fun PhonixNavGraph(
                                             viewModel.placeCall(accountIdOverride = accountOverride)
                                         },
                                         onRequestCallPermission = {
-                                            singlePermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                                            callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
                                         },
                                         onDismissCallNotice = viewModel::dismissCallPlacementNotice,
                                         onToggleTheme = viewModel::toggleThemeMode,
@@ -396,6 +419,15 @@ fun PhonixNavGraph(
                                         presentationStyle = preferences.callPresentationStyle,
                                         onAnswer = { CallController.answerCall() },
                                         onDecline = { CallController.rejectCall() },
+                                        onDeclineWithMessage = { message ->
+                                            CallController.rejectCall(rejectWithMessage = true, message = message)
+                                        },
+                                        onCycleStyle = {
+                                            val styles = CallPresentationStyle.entries
+                                            val next = styles[(styles.indexOf(preferences.callPresentationStyle) + 1) % styles.size]
+                                            viewModel.setCallPresentationStyle(next)
+                                        },
+                                        onToggleTheme = viewModel::toggleThemeMode,
                                         onBack = { navController.popBackStack() },
                                     )
                                 }
@@ -417,6 +449,13 @@ fun PhonixNavGraph(
                                         onPlayDtmf = { digit -> CallController.playDtmf(digit) },
                                         onEndCall = { CallController.disconnectCall() },
                                         onBack = { navController.popBackStack() },
+                                        presentationStyle = preferences.callPresentationStyle,
+                                        onCycleStyle = {
+                                            val styles = CallPresentationStyle.entries
+                                            val next = styles[(styles.indexOf(preferences.callPresentationStyle) + 1) % styles.size]
+                                            viewModel.setCallPresentationStyle(next)
+                                        },
+                                        onToggleTheme = viewModel::toggleThemeMode,
                                     )
                                 }
                             }
@@ -437,6 +476,12 @@ fun PhonixNavGraph(
                                         onAddCall = { navigateToPrimaryTab(PrimaryTab.KEYPAD) },
                                         onEndCall = { CallController.disconnectCall() },
                                         onBack = { navController.popBackStack() },
+                                        onCycleStyle = {
+                                            val styles = CallPresentationStyle.entries
+                                            val next = styles[(styles.indexOf(preferences.callPresentationStyle) + 1) % styles.size]
+                                            viewModel.setCallPresentationStyle(next)
+                                        },
+                                        onToggleTheme = viewModel::toggleThemeMode,
                                     )
                                 }
                             }
@@ -455,6 +500,9 @@ fun PhonixNavGraph(
                                         },
                                         onOpenSimSelection = {
                                             navController.navigate(PhonixRoutes.ROUTE_SIM_SELECTION)
+                                        },
+                                        onOpenCallScreenPreview = {
+                                            navController.navigate(PhonixRoutes.ROUTE_CALL_SCREEN_PREVIEW)
                                         },
                                         onHapticToggle = viewModel::setHapticDialpadEnabled,
                                         onRequestDefaultDialer = requestDefaultDialer,
@@ -534,6 +582,16 @@ fun PhonixNavGraph(
                                     )
                                 }
                             }
+
+                            composable(PhonixRoutes.ROUTE_CALL_SCREEN_PREVIEW) {
+                                CallScreenPreviewStudio(
+                                    themeMode = preferences.themeMode,
+                                    presentationStyle = preferences.callPresentationStyle,
+                                    onToggleTheme = viewModel::toggleThemeMode,
+                                    onSelectPresentationStyle = viewModel::setCallPresentationStyle,
+                                    onExit = { navController.popBackStack() },
+                                )
+                            }
                         }
 
                         if (showPrimaryNav && !useNavigationRail) {
@@ -547,5 +605,65 @@ fun PhonixNavGraph(
                 }
             }
         }
+    }
+
+    // Global real-call placement outcome / permission dialog across Keypad, Recents, Contacts & Favorites
+    val notice = uiState.callPlacementNotice
+    if (notice != null && notice !is CallPlacementResult.Placed) {
+        val phonixColors = PhonixThemeTokens.colors
+        val isMissingPermission = notice is CallPlacementResult.MissingCallPermission
+        val title = when (notice) {
+            CallPlacementResult.MissingCallPermission -> stringResource(id = R.string.keypad_call_permission_title)
+            CallPlacementResult.EmptyNumber -> stringResource(id = R.string.keypad_title)
+            CallPlacementResult.DelegatedToSystemEmergency -> stringResource(id = R.string.keypad_title)
+            else -> stringResource(id = R.string.keypad_call_failed_title)
+        }
+        val body = when (notice) {
+            CallPlacementResult.MissingCallPermission -> stringResource(id = R.string.keypad_call_permission_body)
+            CallPlacementResult.EmptyNumber -> stringResource(id = R.string.keypad_enter_number_first)
+            CallPlacementResult.TelecomUnavailable -> stringResource(id = R.string.keypad_telecom_unavailable)
+            CallPlacementResult.DelegatedToSystemEmergency -> stringResource(id = R.string.keypad_emergency_delegated)
+            is CallPlacementResult.Failed -> notice.reason
+            CallPlacementResult.Placed -> ""
+        }
+        AlertDialog(
+            onDismissRequest = viewModel::dismissCallPlacementNotice,
+            title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
+            text = { Text(text = body, style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                if (isMissingPermission) {
+                    TextButton(
+                        onClick = {
+                            callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                        },
+                        modifier = Modifier.testTag("global_grant_call_permission_button"),
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.action_grant_permission),
+                            color = phonixColors.amberGlow,
+                        )
+                    }
+                } else {
+                    TextButton(
+                        onClick = viewModel::dismissCallPlacementNotice,
+                        modifier = Modifier.testTag("global_call_notice_dismiss_button"),
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.action_close),
+                            color = phonixColors.amberGlow,
+                        )
+                    }
+                }
+            },
+            dismissButton = if (isMissingPermission) {
+                {
+                    TextButton(onClick = viewModel::dismissCallPlacementNotice) {
+                        Text(text = stringResource(id = R.string.action_cancel))
+                    }
+                }
+            } else {
+                null
+            },
+        )
     }
 }

@@ -1,9 +1,6 @@
 package com.example.ui.activecall
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,35 +12,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.AddIcCall
 import androidx.compose.material.icons.outlined.BluetoothAudio
-import androidx.compose.material.icons.outlined.CallMerge
 import androidx.compose.material.icons.outlined.Dialpad
 import androidx.compose.material.icons.outlined.HeadsetMic
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.PhoneInTalk
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.SwapCalls
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.CallEnd
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,34 +38,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.model.CallPresentationStyle
 import com.example.telecom.ActiveCallModel
 import com.example.telecom.AudioRoute
+import com.example.telecom.AudioRouteController
 import com.example.telecom.CallAudioSnapshot
 import com.example.telecom.CallStatus
+import com.example.ui.call.StitchAudioRouteDialog
+import com.example.ui.call.StitchCallCanvas
+import com.example.ui.call.StitchCallTopBar
+import com.example.ui.call.StitchCallerAvatar
+import com.example.ui.call.StitchControlTile
+import com.example.ui.call.StitchEndCallButton
+import com.example.ui.call.StitchGlassDock
+import com.example.ui.call.StitchInCallDtmfPad
 import com.example.ui.components.PhonixEmptyStateCard
-import com.example.ui.components.PhonixGlassPanel
-import com.example.ui.components.PhonixMilestonePill
 import com.example.ui.components.PhonixSubScreenTopBar
 import com.example.ui.theme.PhonixDimens
 import com.example.ui.theme.PhonixMonoStyles
 import com.example.ui.theme.PhonixThemeTokens
-import com.example.util.DialStringFormatter
 import com.example.util.T9ContactMatcher
 import kotlinx.coroutines.delay
 
+/**
+ * PHONIX Screen 3 — Active Call UI (faithful native implementation of phonix_active_call.html).
+ */
 @Composable
 fun ActiveCallScreen(
     call: ActiveCallModel?,
@@ -97,15 +84,36 @@ fun ActiveCallScreen(
     onEndCall: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onCycleStyle: (() -> Unit)? = null,
+    onToggleTheme: (() -> Unit)? = null,
+    previewElapsedSecondsOverride: Long? = null,
+    topOverlayContent: (@Composable () -> Unit)? = null,
+    bottomOverlayPadding: PaddingValues = PaddingValues(0.dp),
+    initialShowKeypad: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val phonixColors = PhonixThemeTokens.colors
-    var showDtmfPad by remember { mutableStateOf(false) }
+    var showDtmfPad by remember { mutableStateOf(initialShowKeypad) }
+    LaunchedEffect(initialShowKeypad) {
+        if (initialShowKeypad) showDtmfPad = true
+    }
     var showAudioDialog by remember { mutableStateOf(false) }
-    var elapsedSeconds by remember(call?.id, call?.connectTimeMillis) { mutableLongStateOf(0L) }
+    var elapsedSeconds by remember(call?.id, call?.connectTimeMillis, previewElapsedSecondsOverride) {
+        mutableLongStateOf(previewElapsedSecondsOverride ?: 0L)
+    }
 
-    // Genuine Telecom connect-time clock — only runs when Telecom reports ACTIVE + connectTimeMillis > 0
-    LaunchedEffect(call?.id, call?.status, call?.connectTimeMillis) {
+    // Authentic Telecom connect-time clock (or simulated tick ONLY when previewElapsedSecondsOverride is passed)
+    LaunchedEffect(call?.id, call?.status, call?.connectTimeMillis, previewElapsedSecondsOverride) {
+        if (previewElapsedSecondsOverride != null) {
+            elapsedSeconds = previewElapsedSecondsOverride
+            if (call?.status == CallStatus.ACTIVE) {
+                while (true) {
+                    delay(1000L)
+                    elapsedSeconds += 1L
+                }
+            }
+            return@LaunchedEffect
+        }
         val connectTime = call?.connectTimeMillis ?: 0L
         if (call?.status == CallStatus.ACTIVE && connectTime > 0L) {
             while (true) {
@@ -119,17 +127,16 @@ fun ActiveCallScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .widthIn(max = PhonixDimens.MaxContentWidth),
-    ) {
-        PhonixSubScreenTopBar(
-            title = stringResource(id = R.string.active_call_title),
-            onBack = onBack,
-        )
-
-        if (call == null) {
+    if (call == null) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .widthIn(max = PhonixDimens.MaxContentWidth),
+        ) {
+            PhonixSubScreenTopBar(
+                title = stringResource(id = R.string.active_call_title),
+                onBack = onBack,
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -142,454 +149,273 @@ fun ActiveCallScreen(
                     body = stringResource(id = R.string.call_no_active_desc),
                 )
             }
-            return
         }
+        return
+    }
 
-        val callerTitle = when {
-            call.presentationRestricted -> stringResource(id = R.string.call_private_number)
-            !call.callerDisplayName.isNullOrBlank() -> call.callerDisplayName
-            call.number.isNotBlank() -> call.number
-            else -> stringResource(id = R.string.call_unknown_caller)
-        }
+    val callerTitle = when {
+        call.presentationRestricted -> stringResource(id = R.string.call_private_number)
+        !call.callerDisplayName.isNullOrBlank() -> call.callerDisplayName
+        call.number.isNotBlank() -> call.number
+        else -> stringResource(id = R.string.call_unknown_caller)
+    }
 
-        val statusText = when (call.status) {
-            CallStatus.HOLDING -> stringResource(id = R.string.call_status_holding)
-            CallStatus.DISCONNECTING -> stringResource(id = R.string.call_status_disconnecting)
-            CallStatus.DISCONNECTED -> call.disconnectReason ?: stringResource(id = R.string.call_status_disconnected)
-            else -> stringResource(id = R.string.call_status_active)
-        }
+    val badgeText = if (!call.accountLabel.isNullOrBlank()) {
+        stringResource(id = R.string.call_badge_active_sim, call.accountLabel)
+    } else {
+        stringResource(id = R.string.call_badge_active_default)
+    }
 
-        val timerText = if (call.connectTimeMillis > 0L) {
-            T9ContactMatcher.formatDuration(elapsedSeconds)
-        } else {
-            stringResource(id = R.string.active_call_timer_placeholder)
-        }
+    val timerText = if (previewElapsedSecondsOverride != null || call.connectTimeMillis > 0L) {
+        T9ContactMatcher.formatDuration(elapsedSeconds)
+    } else {
+        stringResource(id = R.string.active_call_timer_placeholder)
+    }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = PhonixDimens.PageHorizontal, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
+    val isOnHold = call.status == CallStatus.HOLDING
+    val isSpeakerOn = audioState.activeRoute == AudioRoute.SPEAKER
+    val isBluetoothOrHeadset = audioState.activeRoute == AudioRoute.BLUETOOTH ||
+        audioState.activeRoute == AudioRoute.WIRED_HEADSET
+    val avatarSize = if (presentationStyle == CallPresentationStyle.MINIMAL) 64.dp else 96.dp
+
+    StitchCallCanvas(
+        presentationStyle = presentationStyle,
+        photoUri = call.photoUri,
+        previewPortraitRes = call.previewPortraitRes,
+        haloIntensity = 0.21f,
+        pulsingHalo = false,
+        modifier = modifier,
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
         ) {
             Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = PhonixDimens.MaxContentWidth)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(bottomOverlayPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = PhonixDimens.PageHorizontal, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                PhonixMilestonePill(
-                    text = statusText,
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    topOverlayContent?.invoke()
+                    StitchCallTopBar(
+                        statusText = badgeText,
+                        statusDotColor = if (isOnHold) phonixColors.amberGlow else phonixColors.success,
+                        presentationStyle = presentationStyle,
+                        onCycleStyle = onCycleStyle,
+                        onToggleTheme = onToggleTheme,
+                        timerText = timerText,
+                        statusTestTag = "active_call_status_pill",
+                    )
+                }
+
+                // Caller Identity + Optional DTMF Keypad
+                Column(
                     modifier = Modifier
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                        .testTag("active_call_status_pill"),
-                )
-                if (!call.accountLabel.isNullOrBlank()) {
-                    Text(
-                        text = call.accountLabel,
-                        style = PhonixMonoStyles.badge,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            if (secondaryCall != null) {
-                Spacer(modifier = Modifier.height(10.dp))
-                val secondaryName = secondaryCall.callerDisplayName?.takeIf { it.isNotBlank() }
-                    ?: secondaryCall.number.takeIf { it.isNotBlank() }
-                    ?: stringResource(id = R.string.call_unknown_caller)
-                PhonixGlassPanel(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.active_call_secondary_on_hold, secondaryName),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(
-                                onClick = onSwapCalls,
-                                modifier = Modifier.testTag("active_call_swap_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.SwapCalls,
-                                    contentDescription = null,
-                                    tint = phonixColors.amberGlow,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = stringResource(id = R.string.active_call_control_swap),
-                                    color = phonixColors.amberGlow,
-                                )
-                            }
-                            if (call.canMerge) {
-                                TextButton(
-                                    onClick = onMergeCalls,
-                                    modifier = Modifier.testTag("active_call_merge_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.CallMerge,
-                                        contentDescription = null,
-                                        tint = phonixColors.amberGlow,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Text(
-                                        text = stringResource(id = R.string.active_call_control_merge),
-                                        color = phonixColors.amberGlow,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            PhonixGlassPanel(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                contentPadding = PaddingValues(24.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
+                        .fillMaxWidth()
+                        .padding(vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (presentationStyle != CallPresentationStyle.MINIMAL) {
-                        Box(
-                            modifier = Modifier
-                                .size(84.dp)
-                                .clip(CircleShape)
-                                .background(phonixColors.amberGlow.copy(alpha = 0.14f))
-                                .border(1.5.dp, phonixColors.amberGlow.copy(alpha = 0.4f), CircleShape),
-                            contentAlignment = Alignment.Center,
+                    StitchCallerAvatar(
+                        callerName = call.callerDisplayName,
+                        photoUri = call.photoUri,
+                        previewPortraitRes = call.previewPortraitRes,
+                        size = avatarSize,
+                        ringActive = !isOnHold,
+                        pulsing = false,
+                    )
+
+                    val identityBlock: @Composable () -> Unit = {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            if (!call.callerDisplayName.isNullOrBlank()) {
+                            Text(
+                                text = callerTitle,
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("active_call_caller_title"),
+                            )
+                            if (!call.presentationRestricted &&
+                                call.number.isNotBlank() &&
+                                call.number != callerTitle
+                            ) {
                                 Text(
-                                    text = T9ContactMatcher.initialsFor(call.callerDisplayName),
-                                    style = MaterialTheme.typography.headlineLarge,
+                                    text = call.number,
+                                    style = PhonixMonoStyles.callTimer,
+                                    color = colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            AnimatedVisibility(visible = isOnHold) {
+                                Text(
+                                    text = stringResource(id = R.string.call_on_hold_badge),
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = phonixColors.amberGlow,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.PersonOutline,
-                                    contentDescription = null,
-                                    tint = phonixColors.amberGlow,
-                                    modifier = Modifier.size(40.dp),
+                                    modifier = Modifier.padding(top = 4.dp),
                                 )
                             }
                         }
                     }
-                    Text(
-                        text = callerTitle,
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("active_call_caller_title"),
-                    )
-                    Text(
-                        text = timerText,
-                        style = PhonixMonoStyles.callTimer,
-                        color = phonixColors.amberGlow,
-                        modifier = Modifier.testTag("active_call_timer"),
-                    )
-                }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (showDtmfPad) {
-                InCallDtmfPad(
-                    onDigit = onPlayDtmf,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            // 3x2 Live Telecom Call Control Dock
-            val isOnHold = call.status == CallStatus.HOLDING
-            val isSpeakerOn = audioState.activeRoute == AudioRoute.SPEAKER
-            val hasMultipleRoutes = audioState.supportedRoutes.size > 2 ||
-                AudioRoute.BLUETOOTH in audioState.supportedRoutes ||
-                AudioRoute.WIRED_HEADSET in audioState.supportedRoutes
-
-            PhonixGlassPanel(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                elevated = true,
-                contentPadding = PaddingValues(20.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        ActiveControlButton(
-                            icon = if (audioState.isMuted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
-                            label = stringResource(
-                                id = if (audioState.isMuted) {
-                                    R.string.active_call_control_unmute
-                                } else {
-                                    R.string.active_call_control_mute
-                                },
-                            ),
-                            active = audioState.isMuted,
-                            enabled = call.canMute || call.status == CallStatus.ACTIVE,
-                            testTag = "active_call_mute_button",
-                            onClick = onToggleMute,
-                        )
-                        ActiveControlButton(
-                            icon = Icons.Outlined.Dialpad,
-                            label = stringResource(id = R.string.active_call_control_keypad),
-                            active = showDtmfPad,
-                            enabled = true,
-                            testTag = "active_call_keypad_button",
-                            onClick = { showDtmfPad = !showDtmfPad },
-                        )
-                        ActiveControlButton(
-                            icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                            label = stringResource(id = R.string.active_call_control_speaker),
-                            active = isSpeakerOn,
-                            enabled = AudioRoute.SPEAKER in audioState.supportedRoutes,
-                            testTag = "active_call_speaker_button",
-                            onClick = {
-                                val next = if (isSpeakerOn) AudioRoute.EARPIECE else AudioRoute.SPEAKER
-                                onSelectAudioRoute(next)
-                            },
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        ActiveControlButton(
-                            icon = if (isOnHold) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
-                            label = stringResource(
-                                id = if (isOnHold) {
-                                    R.string.active_call_control_resume
-                                } else {
-                                    R.string.active_call_control_hold
-                                },
-                            ),
-                            active = isOnHold,
-                            enabled = call.canHold,
-                            testTag = "active_call_hold_button",
-                            onClick = onToggleHold,
-                        )
-                        ActiveControlButton(
-                            icon = Icons.Outlined.AddIcCall,
-                            label = stringResource(id = R.string.active_call_control_add),
-                            active = false,
-                            enabled = true,
-                            testTag = "active_call_add_button",
-                            onClick = onAddCall,
-                        )
-                        ActiveControlButton(
-                            icon = when (audioState.activeRoute) {
-                                AudioRoute.BLUETOOTH -> Icons.Outlined.BluetoothAudio
-                                AudioRoute.WIRED_HEADSET -> Icons.Outlined.HeadsetMic
-                                else -> Icons.Outlined.PhoneInTalk
-                            },
-                            label = stringResource(id = R.string.active_call_control_audio),
-                            active = audioState.activeRoute == AudioRoute.BLUETOOTH ||
-                                audioState.activeRoute == AudioRoute.WIRED_HEADSET,
-                            enabled = hasMultipleRoutes || audioState.supportedRoutes.size > 1,
-                            testTag = "active_call_audio_route_button",
-                            onClick = { showAudioDialog = true },
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Surface(
-                            onClick = onEndCall,
-                            modifier = Modifier
-                                .size(68.dp)
-                                .testTag("active_call_end_button"),
-                            shape = CircleShape,
-                            color = phonixColors.danger,
-                            shadowElevation = 6.dp,
+                    if (presentationStyle == CallPresentationStyle.MINIMAL) {
+                        StitchGlassDock(
+                            cornerRadius = 28.dp,
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CallEnd,
-                                    contentDescription = stringResource(id = R.string.active_call_end),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(30.dp),
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                identityBlock()
+                            }
+                        }
+                    } else {
+                        identityBlock()
+                    }
+
+                    AnimatedVisibility(visible = showDtmfPad) {
+                        StitchInCallDtmfPad(
+                            onDigit = onPlayDtmf,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                        )
+                    }
+                }
+
+                // Bottom 6-Button Stitch Control Dock + End Call
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    val controlsGrid: @Composable () -> Unit = {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                            ) {
+                                StitchControlTile(
+                                    icon = if (audioState.isMuted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+                                    label = stringResource(
+                                        id = if (audioState.isMuted) {
+                                            R.string.active_call_control_unmute
+                                        } else {
+                                            R.string.active_call_control_mute
+                                        },
+                                    ),
+                                    active = audioState.isMuted,
+                                    enabled = call.canMute || call.status == CallStatus.ACTIVE,
+                                    testTag = "active_call_mute_button",
+                                    onClick = onToggleMute,
+                                )
+                                StitchControlTile(
+                                    icon = Icons.Outlined.Dialpad,
+                                    label = stringResource(id = R.string.active_call_control_keypad),
+                                    active = showDtmfPad,
+                                    enabled = true,
+                                    testTag = "active_call_keypad_button",
+                                    onClick = { showDtmfPad = !showDtmfPad },
+                                )
+                                StitchControlTile(
+                                    icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                                    label = stringResource(id = R.string.active_call_control_speaker),
+                                    active = isSpeakerOn,
+                                    enabled = AudioRoute.SPEAKER in audioState.supportedRoutes,
+                                    testTag = "active_call_speaker_button",
+                                    onClick = {
+                                        val next = AudioRouteController.resolveSpeakerToggleTarget(audioState)
+                                        onSelectAudioRoute(next)
+                                    },
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                            ) {
+                                StitchControlTile(
+                                    icon = when (audioState.activeRoute) {
+                                        AudioRoute.WIRED_HEADSET -> Icons.Outlined.HeadsetMic
+                                        else -> Icons.Outlined.BluetoothAudio
+                                    },
+                                    label = stringResource(id = R.string.audio_route_bluetooth),
+                                    active = isBluetoothOrHeadset,
+                                    enabled = audioState.supportedRoutes.size > 1,
+                                    testTag = "active_call_audio_route_button",
+                                    onClick = { showAudioDialog = true },
+                                )
+                                StitchControlTile(
+                                    icon = if (isOnHold) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                                    label = stringResource(
+                                        id = if (isOnHold) {
+                                            R.string.active_call_control_resume
+                                        } else {
+                                            R.string.active_call_control_hold
+                                        },
+                                    ),
+                                    active = isOnHold,
+                                    enabled = call.canHold,
+                                    testTag = "active_call_hold_button",
+                                    onClick = onToggleHold,
+                                )
+                                StitchControlTile(
+                                    icon = Icons.Outlined.AddIcCall,
+                                    label = stringResource(id = R.string.active_call_control_add),
+                                    active = false,
+                                    enabled = true,
+                                    testTag = "active_call_add_button",
+                                    onClick = onAddCall,
                                 )
                             }
                         }
                     }
+
+                    if (presentationStyle == CallPresentationStyle.MINIMAL) {
+                        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                            controlsGrid()
+                        }
+                    } else {
+                        StitchGlassDock(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 28.dp,
+                            contentPadding = PaddingValues(16.dp),
+                        ) {
+                            controlsGrid()
+                        }
+                    }
+
+                    StitchEndCallButton(
+                        contentDescription = stringResource(id = R.string.active_call_end),
+                        onClick = onEndCall,
+                        testTag = "active_call_end_button",
+                    )
                 }
             }
         }
     }
 
     if (showAudioDialog) {
-        AlertDialog(
-            onDismissRequest = { showAudioDialog = false },
-            title = {
-                Text(
-                    text = stringResource(id = R.string.active_call_audio_sheet_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    audioState.supportedRoutes.forEach { route ->
-                        val selected = route == audioState.activeRoute
-                        val label = when (route) {
-                            AudioRoute.EARPIECE -> stringResource(id = R.string.audio_route_earpiece)
-                            AudioRoute.SPEAKER -> stringResource(id = R.string.audio_route_speaker)
-                            AudioRoute.WIRED_HEADSET -> stringResource(id = R.string.audio_route_headset)
-                            AudioRoute.BLUETOOTH -> audioState.bluetoothDeviceNames.firstOrNull()
-                                ?: stringResource(id = R.string.audio_route_bluetooth)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .sizeIn(minHeight = PhonixDimens.TouchTargetMin)
-                                .clickable(role = Role.RadioButton) {
-                                    onSelectAudioRoute(route)
-                                    showAudioDialog = false
-                                }
-                                .padding(horizontal = 8.dp, vertical = 10.dp)
-                                .testTag("audio_route_option_${route.name.lowercase()}"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (selected) phonixColors.amberGlow else colorScheme.onSurface,
-                            )
-                            if (selected) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = phonixColors.amberGlow,
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAudioDialog = false }) {
-                    Text(
-                        text = stringResource(id = R.string.action_close),
-                        color = phonixColors.amberGlow,
-                    )
-                }
-            },
-        )
-    }
-}
-
-@Composable
-fun InCallDtmfPad(
-    onDigit: (Char) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val phonixColors = PhonixThemeTokens.colors
-    PhonixGlassPanel(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(14.dp),
-    ) {
-        val rows = DialStringFormatter.standardKeys.chunked(3)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rows.forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    row.forEach { key ->
-                        Surface(
-                            onClick = { onDigit(key.primary.first()) },
-                            modifier = Modifier
-                                .size(56.dp)
-                                .testTag("dtmf_key_${key.primary}"),
-                            shape = CircleShape,
-                            color = phonixColors.glassSurfaceElevated,
-                            border = BorderStroke(1.dp, phonixColors.glassBorder),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = key.primary,
-                                    style = PhonixMonoStyles.keypadDigit,
-                                    color = colorScheme.onSurface,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActiveControlButton(
-    icon: ImageVector,
-    label: String,
-    active: Boolean,
-    enabled: Boolean,
-    testTag: String,
-    onClick: () -> Unit,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val phonixColors = PhonixThemeTokens.colors
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Surface(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier
-                .size(56.dp)
-                .testTag(testTag),
-            shape = CircleShape,
-            color = if (active) phonixColors.amberGlow else phonixColors.glassSurface,
-            border = BorderStroke(
-                1.dp,
-                if (active) phonixColors.amberGlow else phonixColors.glassBorder,
-            ),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = when {
-                        active -> Color.White
-                        enabled -> colorScheme.onSurface
-                        else -> colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                    },
-                )
-            }
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (enabled) colorScheme.onSurfaceVariant else colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+        StitchAudioRouteDialog(
+            audioState = audioState,
+            onSelectRoute = onSelectAudioRoute,
+            onDismiss = { showAudioDialog = false },
         )
     }
 }

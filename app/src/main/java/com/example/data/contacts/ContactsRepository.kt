@@ -178,12 +178,24 @@ class ContactsRepository(private val context: Context) {
         }.getOrNull()
     }
 
+    data class CallerLookupResult(
+        val displayName: String? = null,
+        val photoUri: String? = null,
+    )
+
     /**
      * Fast, on-device caller display name lookup for incoming/ongoing Telecom calls.
      * Returns null safely if READ_CONTACTS is not granted or no match exists.
      */
-    fun lookupDisplayNameSync(phoneNumber: String): String? {
-        if (phoneNumber.isBlank() || !hasReadContactsPermission()) return null
+    fun lookupDisplayNameSync(phoneNumber: String): String? =
+        lookupCallerInfoSync(phoneNumber).displayName
+
+    /**
+     * Fast, on-device caller display name and contact photo URI lookup for live Telecom calls.
+     * Returns empty result safely if READ_CONTACTS is not granted or no match exists.
+     */
+    fun lookupCallerInfoSync(phoneNumber: String): CallerLookupResult {
+        if (phoneNumber.isBlank() || !hasReadContactsPermission()) return CallerLookupResult()
         return runCatching {
             val lookupUri = Uri.withAppendedPath(
                 ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
@@ -191,14 +203,24 @@ class ContactsRepository(private val context: Context) {
             )
             context.contentResolver.query(
                 lookupUri,
-                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                arrayOf(
+                    ContactsContract.PhoneLookup.DISPLAY_NAME,
+                    ContactsContract.PhoneLookup.PHOTO_URI,
+                ),
                 null,
                 null,
                 null,
             )?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
-            }
-        }.getOrNull()
+                if (cursor.moveToFirst()) {
+                    CallerLookupResult(
+                        displayName = cursor.getString(0)?.takeIf { it.isNotBlank() },
+                        photoUri = cursor.getString(1)?.takeIf { it.isNotBlank() },
+                    )
+                } else {
+                    CallerLookupResult()
+                }
+            } ?: CallerLookupResult()
+        }.getOrDefault(CallerLookupResult())
     }
 
     private class MutableContactBuilder(

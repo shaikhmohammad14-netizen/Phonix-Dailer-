@@ -45,7 +45,7 @@ class PhonixApplication : Application() {
             phoneAccountRepository = phoneAccountRepository,
         )
         callNotificationManager = CallNotificationManager(applicationContext).also {
-            it.ensureChannels()
+            runCatching { it.ensureChannels() }
         }
     }
 }

@@ -87,7 +87,7 @@ object PermissionMatrix {
             whenRequested = "Install-time on API 29–33; user-managed via system settings on Android 14+ if revoked",
             androidVersion = "Android 10+ (API 29+)",
             requiresDefaultDialerRole = true,
-            fallbackIfDenied = "Shows high-priority CallStyle notification with Answer/Decline actions and Settings shortcut",
+            fallbackIfDenied = "Falls back safely to a standard high-priority CATEGORY_CALL notification with Answer/Decline actions and Settings shortcut",
             declaredInManifest = true,
         ),
     )

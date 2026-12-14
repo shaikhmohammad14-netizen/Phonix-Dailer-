@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -80,6 +81,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenThemeSelection: () -> Unit,
     onOpenSimSelection: () -> Unit,
+    onOpenCallScreenPreview: () -> Unit,
     onHapticToggle: (Boolean) -> Unit,
     onRequestDefaultDialer: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
@@ -233,6 +235,25 @@ fun SettingsScreen(
                             ),
                         )
                     }
+                }
+            }
+
+            // PHONIX UI Studio -> Call Screen Preview
+            item {
+                SettingsSectionHeader(text = stringResource(id = R.string.settings_section_ui_studio))
+                Spacer(modifier = Modifier.height(8.dp))
+                PhonixGlassPanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    SettingsNavigationRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = stringResource(id = R.string.settings_call_preview_title),
+                        subtitle = stringResource(id = R.string.settings_call_preview_subtitle),
+                        testTag = "settings_call_preview_row",
+                        onClick = onOpenCallScreenPreview,
+                    )
                 }
             }
 
@@ -409,10 +430,11 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsSectionHeader(text: String) {
+    val phonixColors = PhonixThemeTokens.colors
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
-        color = PhonixThemeTokens.colors.amberGlow,
+        color = if (phonixColors.isDark) phonixColors.amberGlow else MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 4.dp),
     )
 }
