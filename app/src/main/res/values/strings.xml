@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PHONIX</string>
+    <string name="app_tagline">The next generation of calling.</string>
+
+    <!-- Notification Channels -->
+    <string name="notification_channel_incoming_name">Incoming Calls</string>
+    <string name="notification_channel_incoming_desc">High-priority alerts for live incoming phone calls.</string>
+    <string name="notification_channel_ongoing_name">Ongoing Calls</string>
+    <string name="notification_channel_ongoing_desc">Controls and elapsed time for active phone calls.</string>
+
+    <!-- Navigation Tabs -->
+    <string name="nav_recents">Recents</string>
+    <string name="nav_contacts">Contacts</string>
+    <string name="nav_keypad">Keypad</string>
+    <string name="nav_favorites">Favorites</string>
+
+    <!-- Common Actions & Accessibility -->
+    <string name="cd_phonix_logo">PHONIX logo</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_toggle_theme">Switch theme</string>
+    <string name="cd_search_icon">Search</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_backspace">Delete last digit</string>
+    <string name="cd_clear_number">Clear dialed number</string>
+    <string name="cd_place_call">Place call</string>
+    <string name="cd_open_sim_selection">Open SIM selection</string>
+    <string name="cd_open_contacts">Open contacts</string>
+    <string name="cd_open_full_history">Open full call history</string>
+    <string name="cd_add_contact">Add contact</string>
+    <string name="cd_paste_number">Paste phone number from clipboard</string>
+    <string name="cd_call_contact">Call %1$s</string>
+    <string name="cd_delete_call_entry">Delete call log entry</string>
+    <string name="cd_move_up">Move favorite up</string>
+    <string name="cd_move_down">Move favorite down</string>
+    <string name="cd_remove_favorite">Remove from favorites</string>
+    <string name="cd_keypad_digit">Dial %1$s</string>
+    <string name="cd_keypad_digit_with_letters">Dial %1$s, %2$s</string>
+    <string name="action_open">Open</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_view_all">Full Log</string>
+    <string name="action_grant_permission">Grant Permission</string>
+    <string name="action_set_default_dialer">Set as Default Phone App</string>
+    <string name="action_open_system_settings">Open System Settings</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_save_contact">Save Contact</string>
+    <string name="action_return_to_call">Return to ongoing call • %1$s</string>
+
+    <!-- Filters -->
+    <string name="filter_all">All</string>
+    <string name="filter_missed">Missed</string>
+    <string name="filter_incoming">Incoming</string>
+    <string name="filter_outgoing">Outgoing</string>
+
+    <!-- Recents / Home Screen -->
+    <string name="recents_title">Recents</string>
+    <string name="recents_search_hint">Search calls or numbers</string>
+    <string name="recents_speed_dial_title">Speed Dial</string>
+    <string name="recents_speed_dial_empty">Pin contacts in Favorites to reach them in one tap.</string>
+    <string name="recents_recent_calls_title">Recent Calls</string>
+    <string name="recents_default_dialer_title">Set PHONIX as your default Phone app</string>
+    <string name="recents_default_dialer_body">Android restricts Call Log access to your active default Phone app. Set PHONIX as default to view call history and handle live calls.</string>
+    <string name="recents_permission_title">Call Log permission needed</string>
+    <string name="recents_permission_body">Grant Call Log access so PHONIX can display your recent calls strictly on this device.</string>
+    <string name="recents_empty_title">No recent calls</string>
+    <string name="recents_empty_body">Your device call history for this filter is empty. Dial a number from the keypad to place a call.</string>
+    <string name="recents_open_keypad_cta">Open Dial Pad</string>
+    <string name="call_direction_incoming">Incoming</string>
+    <string name="call_direction_outgoing">Outgoing</string>
+    <string name="call_direction_missed">Missed</string>
+    <string name="call_direction_rejected">Declined</string>
+    <string name="call_direction_blocked">Blocked</string>
+
+    <!-- Smart Dial Pad Screen -->
+    <string name="keypad_title">Smart Dial Pad</string>
+    <string name="keypad_placeholder">Enter a number</string>
+    <string name="keypad_smart_match_idle">Enter digits to dial. Long-press 0 for + or paste a number explicitly.</string>
+    <string name="keypad_smart_match_no_contacts">Grant Contacts permission to enable live on-device T9 contact matching.</string>
+    <string name="keypad_smart_match_none">No matching contacts for %1$s</string>
+    <string name="keypad_long_press_hint">Long-press 0 for +  •  Long-press backspace to clear</string>
+    <string name="keypad_call_permission_title">Phone call permission required</string>
+    <string name="keypad_call_permission_body">PHONIX needs the Phone permission to place real calls through Android Telecom. Emergency numbers always open the system emergency dialer.</string>
+    <string name="keypad_call_failed_title">Could not place call</string>
+    <string name="keypad_telecom_unavailable">Android Telecom calling is not available on this device.</string>
+    <string name="keypad_enter_number_first">Enter a phone number before placing a call.</string>
+    <string name="keypad_emergency_delegated">Emergency numbers are handed directly to your Android system emergency dialer.</string>
+    <string name="keypad_sim_label">SIM</string>
+    <string name="keypad_sim_default">System SIM</string>
+    <string name="keypad_contacts_label">Contacts</string>
+    <string name="keypad_choose_sim_title">Choose SIM for this call</string>
+
+    <!-- Contacts Screen -->
+    <string name="contacts_title">Contacts</string>
+    <string name="contacts_search_hint">Search by name or number</string>
+    <string name="contacts_permission_title">Contacts access is off</string>
+    <string name="contacts_permission_body">Grant Contacts permission to view and search your address book locally on-device. PHONIX never uploads contacts.</string>
+    <string name="contacts_empty_title">No contacts found</string>
+    <string name="contacts_empty_body">No contacts match your current search or address book.</string>
+    <string name="contacts_add_new">New Contact</string>
+
+    <!-- Contact Details Screen -->
+    <string name="contact_details_title">Contact Details</string>
+    <string name="contact_details_empty_name">Contact unavailable</string>
+    <string name="contact_details_empty_subtitle">Select a contact from your address book to inspect numbers and actions.</string>
+    <string name="contact_details_action_call">Call</string>
+    <string name="contact_details_action_message">Message</string>
+    <string name="contact_details_action_favorite">Favorite</string>
+    <string name="contact_details_action_favorited">Saved</string>
+    <string name="contact_details_action_share">Share</string>
+    <string name="contact_details_action_edit">Edit</string>
+    <string name="contact_details_phone_section">Phone Numbers</string>
+    <string name="contact_details_phone_empty">No phone numbers stored on this contact.</string>
+    <string name="contact_details_history_section">Recent Activity</string>
+    <string name="contact_details_history_empty">No recent call history recorded for this contact.</string>
+    <string name="contact_details_history_restricted">Set PHONIX as default Phone app with Call Log permission to view per-contact call history.</string>
+
+    <!-- Favorites Screen -->
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_empty_title">No favorite contacts yet</string>
+    <string name="favorites_empty_body">Open any contact and tap Favorite to pin them here for quick calling and custom ordering.</string>
+    <string name="favorites_go_contacts">Browse Contacts</string>
+
+    <!-- Call History Screen -->
+    <string name="call_history_title">Call History</string>
+    <string name="call_history_empty_title">No calls in %1$s</string>
+    <string name="call_history_empty_body">No device call log entries match this filter.</string>
+    <string name="call_history_delete_title">Delete call log entry?</string>
+    <string name="call_history_delete_body">This removes the selected call entry from your Android device call log. This cannot be undone.</string>
+
+    <!-- Live Call Screens (Incoming, Outgoing, Active) -->
+    <string name="call_unknown_caller">Unknown Caller</string>
+    <string name="call_private_number">Private Number</string>
+    <string name="call_no_active_banner">No Active Call</string>
+    <string name="call_no_active_desc">This screen activates automatically when Android Telecom routes a live incoming, outgoing, or active call while PHONIX is your default Phone app.</string>
+    <string name="call_status_dialing">Dialing…</string>
+    <string name="call_status_connecting">Connecting…</string>
+    <string name="call_status_ringing">Incoming call</string>
+    <string name="call_status_active">Connected</string>
+    <string name="call_status_holding">On hold</string>
+    <string name="call_status_disconnecting">Ending call…</string>
+    <string name="call_status_disconnected">Call ended</string>
+    <string name="call_status_select_account">Select SIM account</string>
+
+    <string name="incoming_call_title">Incoming Call</string>
+    <string name="incoming_call_action_decline">Decline</string>
+    <string name="incoming_call_action_answer">Answer</string>
+
+    <string name="outgoing_call_title">Outgoing Call</string>
+    <string name="outgoing_call_action_end">End</string>
+
+    <string name="active_call_title">Active Call</string>
+    <string name="active_call_timer_placeholder">--:--</string>
+    <string name="active_call_control_mute">Mute</string>
+    <string name="active_call_control_unmute">Unmute</string>
+    <string name="active_call_control_keypad">Keypad</string>
+    <string name="active_call_control_speaker">Speaker</string>
+    <string name="active_call_control_hold">Hold</string>
+    <string name="active_call_control_resume">Resume</string>
+    <string name="active_call_control_add">Add Call</string>
+    <string name="active_call_control_audio">Audio</string>
+    <string name="active_call_control_swap">Swap</string>
+    <string name="active_call_control_merge">Merge</string>
+    <string name="active_call_end">End Call</string>
+    <string name="active_call_audio_sheet_title">Select Audio Route</string>
+    <string name="audio_route_earpiece">Phone Earpiece</string>
+    <string name="audio_route_speaker">Speakerphone</string>
+    <string name="audio_route_headset">Wired Headset</string>
+    <string name="audio_route_bluetooth">Bluetooth</string>
+    <string name="active_call_secondary_on_hold">On hold: %1$s</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance &amp; Dialing</string>
+    <string name="settings_theme_title">Theme &amp; Call Screen Style</string>
+    <string name="settings_theme_subtitle">%1$s  •  %2$s</string>
+    <string name="settings_sim_title">SIM &amp; Calling Accounts</string>
+    <string name="settings_sim_subtitle_count">%1$d calling account(s) detected</string>
+    <string name="settings_sim_subtitle_none">Inspect or choose preferred SIM account</string>
+    <string name="settings_haptics_title">Dialpad Haptic Feedback</string>
+    <string name="settings_haptics_subtitle">Subtle tactile pulse when pressing keypad keys</string>
+    <string name="settings_section_system">Default Phone App &amp; Permissions</string>
+    <string name="settings_default_dialer_title">Default Phone App</string>
+    <string name="settings_default_dialer_active">PHONIX is currently your default Phone app.</string>
+    <string name="settings_default_dialer_inactive">Not set as default. Tap to request Android Default Phone role.</string>
+    <string name="settings_default_dialer_unsupported">This device does not expose Android\'s Default Phone role.</string>
+    <string name="settings_fullscreen_title">Lock-Screen Call Display</string>
+    <string name="settings_fullscreen_allowed">Full-screen incoming call display is enabled.</string>
+    <string name="settings_fullscreen_denied">Disabled in Android Settings. Tap to allow lock-screen incoming calls.</string>
+    <string name="settings_notifications_title">Call Notifications</string>
+    <string name="settings_notifications_allowed">Notifications allowed for incoming and ongoing calls.</string>
+    <string name="settings_notifications_denied">Notifications disabled. Tap to allow incoming call alerts.</string>
+    <string name="settings_permissions_title">App Permissions</string>
+    <string name="settings_permissions_summary">Phone: %1$s • Contacts: %2$s • Call Log: %3$s • SIM: %4$s</string>
+    <string name="permission_state_on">Granted</string>
+    <string name="permission_state_off">Off</string>
+    <string name="settings_restore_title">Switch / Restore Default Dialer</string>
+    <string name="settings_restore_body">Open Android Default Apps settings anytime to switch back to your previous Phone app.</string>
+    <string name="settings_accessibility_title">Android Accessibility Settings</string>
+    <string name="settings_accessibility_subtitle">TalkBack, font size, display size, and reduced motion</string>
+    <string name="settings_system_calling_title">Carrier &amp; Network Calling Settings</string>
+    <string name="settings_system_calling_subtitle">Wi-Fi Calling, VoLTE, and voicemail are managed by Android &amp; your carrier</string>
+    <string name="settings_section_privacy">Privacy, Data &amp; About</string>
+    <string name="settings_privacy_title">On-Device Privacy Architecture</string>
+    <string name="settings_privacy_body">Contacts, call history, and preferences stay strictly on your device. Zero ads, zero trackers, zero cloud uploads, and zero background recording.</string>
+    <string name="settings_clear_data_title">Clear Local PHONIX Preferences</string>
+    <string name="settings_clear_data_subtitle">Resets theme, call style, preferred SIM, and pinned favorites list without touching device contacts</string>
+    <string name="settings_clear_data_confirm">Reset all local PHONIX app preferences? Your Android device contacts and call log will not be modified.</string>
+    <string name="settings_about_title">About PHONIX</string>
+    <string name="settings_about_version">Version %1$s (Build %2$d)  •  %3$s</string>
+
+    <!-- SIM Selection Screen -->
+    <string name="sim_selection_title">SIM &amp; Calling Accounts</string>
+    <string name="sim_selection_permission_title">Phone State permission required</string>
+    <string name="sim_selection_permission_body">Grant Phone State permission so PHONIX can read your real active SIM and calling accounts from Android Telecom.</string>
+    <string name="sim_selection_empty_title">No calling accounts available</string>
+    <string name="sim_selection_empty_body">No active SIM or Telecom calling accounts were reported by Android on this device.</string>
+    <string name="sim_selection_ask_title">Ask / System Default</string>
+    <string name="sim_selection_ask_desc">Let Android prompt or use your system default calling SIM.</string>
+    <string name="sim_selection_slot_label">SIM Slot %1$d</string>
+    <string name="sim_selection_system_accounts_cta">Open Android Calling Accounts</string>
+
+    <!-- Theme Selection Screen -->
+    <string name="theme_selection_title">Theme Selection</string>
+    <string name="theme_selection_section_palette">Color Palette</string>
+    <string name="theme_midnight_name">Midnight Amber</string>
+    <string name="theme_midnight_desc">Warm obsidian glass surfaces with glowing amber accents.</string>
+    <string name="theme_crystal_name">Crystal Light</string>
+    <string name="theme_crystal_desc">Warm porcelain canvas with luminous translucent glass cards.</string>
+    <string name="theme_selected_badge">Active</string>
+    <string name="theme_selection_section_call_style">Call Screen Presentation</string>
+    <string name="theme_selection_call_style_note">Optional visual framing for incoming and active calls. Changing theme or style never interrupts a live call.</string>
+    <string name="call_style_aurora_name">Aurora Glass</string>
+    <string name="call_style_aurora_desc">Centered translucent glass card with ambient amber depth.</string>
+    <string name="call_style_portrait_name">Full-Bleed Portrait</string>
+    <string name="call_style_portrait_desc">Large portrait emblem with bottom glass action dock.</string>
+    <string name="call_style_minimal_name">Minimal Pill HUD</string>
+    <string name="call_style_minimal_desc">Streamlined high-contrast typography with compact controls.</string>
+</resources>

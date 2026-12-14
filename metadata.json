@@ -1,0 +1,6 @@
+{
+  "name": "PHONIX",
+  "description": "PHONIX native Android phone dialer with Android Telecom InCallService, Default Dialer role, Midnight Amber and Crystal Light themes, Contacts, Favorites, and Call History.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,29 @@
+# Gradle & Kotlin
+*.iml
+.gradle/
+.kotlin/
+/build/
+app/build/
+*/build/
+
+# IDE & OS
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/captures/
+.externalNativeBuild/
+.cxx/
+.android-preview/
+
+# Local environment & signing secrets (never commit release keys or secrets)
+local.properties
+.env
+*.jks
+*.keystore
+!debug.keystore.base64
+keystore.properties
+google-services.json
